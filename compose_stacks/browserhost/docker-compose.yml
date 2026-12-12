@@ -18,6 +18,8 @@ services:
     mem_limit: ${MEM_LIMIT:-2g}
     cpus: ${CPUS:-1.5}
     pids_limit: 512
+    devices:
+      - /dev/dri:/dev/dri
     environment:
       ROLE: browser
       SCREEN: ${SCREEN:-1600x900x24}
