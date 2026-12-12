@@ -1,0 +1,83 @@
+# One browserhost instance. compose_stacks/browserhost/up.sh launches every
+# file in instances/ as its own compose project. The image is
+# ghcr.io/suraj-ram/browserhost:latest, published from the browserhost repo.
+# TODO: pin a version after testing
+#
+# Networks are external and shared by every instance. browser joins
+# browser-egress first, so that network holds the default route, then
+# browser-cdp. Socat binds the address that is not on the default route.
+# viewer joins traefik-net only. No host ports. The egress address has
+# nothing on port 9223.
+
+services:
+  browser:
+    image: ghcr.io/suraj-ram/browserhost:latest
+    container_name: browserhost-${INSTANCE:?set INSTANCE}
+    restart: unless-stopped
+    shm_size: ${SHM_SIZE:-2gb}
+    mem_limit: ${MEM_LIMIT:-2g}
+    cpus: ${CPUS:-1.5}
+    pids_limit: 512
+    environment:
+      ROLE: browser
+      SCREEN: ${SCREEN:-1600x900x24}
+      CHROME_NO_SANDBOX: "1"
+      PROFILE_DIR: /home/chrome/profile
+    volumes:
+      - x11:/tmp/.X11-unix
+      - ${PROFILE_PATH:?set PROFILE_PATH}:/home/chrome/profile
+    networks:
+      - browser-egress
+      - browser-cdp
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9223/json/version"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+
+  viewer:
+    image: ghcr.io/suraj-ram/browserhost:latest
+    container_name: browserhost-${INSTANCE:?set INSTANCE}-viewer
+    restart: unless-stopped
+    depends_on:
+      browser:
+        condition: service_healthy
+    environment:
+      ROLE: viewer
+    volumes:
+      - x11:/tmp/.X11-unix
+    networks:
+      - traefik-net
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-net
+      - traefik.http.routers.browserhost-${INSTANCE}.rule=Host(`browser-${INSTANCE}.surajram.online`)
+      - traefik.http.routers.browserhost-${INSTANCE}.entrypoints=websecure
+      - traefik.http.routers.browserhost-${INSTANCE}.tls=true
+      - traefik.http.routers.browserhost-${INSTANCE}.tls.certresolver=my-resolver
+      - traefik.http.routers.browserhost-${INSTANCE}.service=browserhost-${INSTANCE}
+      # TODO(later): basic auth middleware on this router. The viewer is the desktop.
+      - traefik.http.routers.browserhost-${INSTANCE}.middlewares=browserhost-${INSTANCE}-root
+      - traefik.http.middlewares.browserhost-${INSTANCE}-root.redirectregex.regex=^https://([^/]+)/?$$
+      - traefik.http.middlewares.browserhost-${INSTANCE}-root.redirectregex.replacement=https://$${1}/vnc.html?autoconnect=1&resize=scale&reconnect=1
+      - traefik.http.services.browserhost-${INSTANCE}.loadbalancer.server.port=6080
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:6080/vnc.html"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+networks:
+  browser-cdp:
+    external: true
+    name: browser-cdp
+  browser-egress:
+    external: true
+    name: browser-egress
+  traefik-net:
+    external: true
+
+volumes:
+  x11:

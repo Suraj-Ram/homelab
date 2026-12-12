@@ -19,6 +19,9 @@ services:
       API_SERVER_ENABLED: "true"
       API_SERVER_HOST: 0.0.0.0
       API_SERVER_KEY: ${API_SERVER_KEY}
+      # TODO: set this at chat time so the agent picks the browserhost instance.
+      # A fixed value here wins over browser.cdp_url in appdata config.yaml.
+      # BROWSER_CDP_URL: ${BROWSER_CDP_URL:-http://browserhost-1:9223}
     # Neither port is published. Traefik reaches 9119 and 8642 on traefik-net.
     # The healthcheck uses the container's own loopback.
     healthcheck:
@@ -34,11 +37,13 @@ services:
       start_period: 40s
     # The gateway, its local terminal, and code_execution Python share default.
     # otel-observability-net reaches the collector. traefik-net is the only
-    # path to the dashboard and the API server.
+    # path to the dashboard and the API server. browser-cdp is the only path
+    # to browserhost's DevTools port.
     networks:
       - default
       - otel-observability-net
       - traefik-net
+      - browser-cdp
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-net
@@ -67,3 +72,6 @@ networks:
     name: otel-observability-net
   traefik-net:
     external: true
+  browser-cdp:
+    external: true
+    name: browser-cdp
