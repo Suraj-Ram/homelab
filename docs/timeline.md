@@ -2,6 +2,14 @@
 
 Newest first. Prepend an entry when something is installed, updated, or removed on the host. Do not rewrite older entries.
 
+## 2026-12-12 — nouveau GPU driver
+
+- Action: enabled
+- Kind: kernel module
+- Persistence: empty `/boot/config/modprobe.d/nouveau.conf` (0 bytes). At boot, `/etc/rc.d/rc.modules.local` installs files from `/boot/config/modprobe.d/` into `/etc/modprobe.d/`, overriding Unraid's stock `blacklist nouveau` rule.
+- What: Enabled the built-in `nouveau` kernel module (`6.18.64-Unraid`, Unraid 7.4.1) for the NVIDIA Quadro K420 (`GK107GL`, PCI `01:00.0`, `[10de:0ff3]`, 1024 MiB VRAM). The proprietary Unraid Nvidia Driver plugin cannot drive this Kepler card because `470.xx` is EOL and unavailable for Unraid 7.x / kernel 6.18 (available builds start at `580.xx`). Verified `modprobe nouveau` bound `01:00.0` to `nouveau 1.4.0` and created `/dev/dri/card0` (`0660`) and `/dev/dri/renderD128` (`0666`).
+- Remove: delete `/boot/config/modprobe.d/nouveau.conf` and reboot (or `modprobe -r nouveau` if unused)
+
 ## 2026-10-04 — glances
 
 - Action: installed
