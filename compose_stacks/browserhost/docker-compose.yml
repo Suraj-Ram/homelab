@@ -17,7 +17,7 @@ services:
     shm_size: ${SHM_SIZE:-2gb}
     mem_limit: ${MEM_LIMIT:-2g}
     cpus: ${CPUS:-1.5}
-    pids_limit: 512
+    pids_limit: ${PIDS_LIMIT:-1024}
     devices:
       - /dev/dri:/dev/dri
     environment:
@@ -25,6 +25,7 @@ services:
       SCREEN: ${SCREEN:-1600x900x24}
       CHROME_NO_SANDBOX: "1"
       PROFILE_DIR: /home/chrome/profile
+      RENDERER_PROCESS_LIMIT: ${RENDERER_PROCESS_LIMIT:-12}
     volumes:
       - x11:/tmp/.X11-unix
       - ${PROFILE_PATH:?set PROFILE_PATH}:/home/chrome/profile
