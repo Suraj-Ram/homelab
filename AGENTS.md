@@ -6,6 +6,8 @@ This repo is the source of intent for the UnRAID NAS. The previous Docker Compos
 
 Connect with `ssh nas`. That is root on `s-nas.local` (UnRAID 7.3.2, Intel i7-4790, 16 GB RAM, no VMs). Recheck `/etc/unraid-version` before assuming the version.
 
+`s-nas.local` resolves only on the home LAN. When `ssh nas` fails with `Could not resolve hostname`, use `ssh nas-ts`. It is the same host and key, reached over Tailscale. Everything below that says `ssh nas` applies to `ssh nas-ts` too.
+
 The host root filesystem, including `/root`, is a RAM disk. Files that must survive a reboot belong on a share:
 
 - `/mnt/user/compose` — compose stacks for this setup
