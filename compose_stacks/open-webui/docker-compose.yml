@@ -1,0 +1,36 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    container_name: open-webui
+    restart: unless-stopped
+    environment:
+      TZ: America/New_York
+      WEBUI_URL: https://chat.surajram.online
+      # Keep stable across recreates; otherwise sessions and encrypted tokens break.
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+    volumes:
+      - /mnt/user/appdata/open-webui:/app/backend/data
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    networks:
+      - traefik-net
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-net
+      - traefik.http.routers.open-webui.rule=Host(`chat.surajram.online`)
+      - traefik.http.routers.open-webui.entrypoints=websecure
+      - traefik.http.routers.open-webui.tls=true
+      - traefik.http.routers.open-webui.tls.certresolver=my-resolver
+      - traefik.http.services.open-webui.loadbalancer.server.port=8080
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8080/health | jq -ne 'input.status == true' >/dev/null
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  traefik-net:
+    external: true
