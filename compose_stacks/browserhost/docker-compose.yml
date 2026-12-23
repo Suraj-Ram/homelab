@@ -6,7 +6,8 @@
 # Networks are external and shared by every instance. browser joins
 # browser-egress first, so that network holds the default route, then
 # browser-cdp. Socat binds the address that is not on the default route.
-# viewer joins traefik-net only. No host ports. The egress address has
+# viewer joins traefik-net only. Port 5900 is published on VNC_PORT for direct
+# TigerVNC clients; 9223 and 6080 stay unpublished. The egress address has
 # nothing on port 9223.
 
 services:
@@ -27,7 +28,7 @@ services:
       PROFILE_DIR: /home/chrome/profile
       RENDERER_PROCESS_LIMIT: ${RENDERER_PROCESS_LIMIT:-12}
     volumes:
-      - x11:/tmp/.X11-unix
+      - vnc:/tmp/.vnc
       - ${PROFILE_PATH:?set PROFILE_PATH}:/home/chrome/profile
     networks:
       - browser-egress
@@ -48,8 +49,10 @@ services:
         condition: service_healthy
     environment:
       ROLE: viewer
+    ports:
+      - "${VNC_BIND_IP:-0.0.0.0}:${VNC_PORT:-5901}:5900"
     volumes:
-      - x11:/tmp/.X11-unix
+      - vnc:/tmp/.vnc
     networks:
       - traefik-net
     labels:
@@ -83,4 +86,4 @@ networks:
     external: true
 
 volumes:
-  x11:
+  vnc:
