@@ -8,13 +8,11 @@ services:
       - /mnt/user/appdata/hermes:/opt/data
     environment:
       TZ: America/New_York
-      HERMES_DASHBOARD: "1"
+      # Webapp auth (reuses the bundled basic-auth provider for 0.0.0.0:9119;
+      # webapp.enabled/host/port/public_url live in appdata config.yaml).
       HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_DASHBOARD_BASIC_AUTH_USERNAME}
       HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_DASHBOARD_BASIC_AUTH_PASSWORD}
       HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_DASHBOARD_BASIC_AUTH_SECRET}
-      # Browser origin for the Traefik route. The image binds the dashboard
-      # on 0.0.0.0, so Traefik on traefik-net can reach 9119.
-      HERMES_DASHBOARD_PUBLIC_URL: https://hermes.surajram.online
       # The API server defaults to 127.0.0.1, which Traefik cannot reach.
       API_SERVER_ENABLED: "true"
       API_SERVER_HOST: 0.0.0.0
