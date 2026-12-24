@@ -10,7 +10,9 @@ services:
       SEARXNG_LIMITER: "false"
       SEARXNG_PUBLIC_INSTANCE: "false"
     volumes:
-      - /mnt/user/appdata/searxng/config:/etc/searxng
+      # File mount, not the config directory. The entrypoint chowns /etc/searxng
+      # when FORCE_OWNERSHIP is true, which would rewrite a checkout directory.
+      - ./settings.yml:/etc/searxng/settings.yml:ro
       - /mnt/user/appdata/searxng/data:/var/cache/searxng
     networks:
       - traefik-net

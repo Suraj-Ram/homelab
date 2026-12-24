@@ -18,20 +18,20 @@ Option 1. `compose_stacks/searxng` runs `docker.io/searxng/searxng` at a dated t
 
 Settings come from `SEARXNG_*` environment variables. `SEARXNG_SECRET` is the only value in the untracked `.env`. The base URL, `limiter: false`, and `public_instance: false` are in the Compose file. The instance is reachable only through the tailnet and LAN name resolution ([0008](0008-dns-to-tailscale-ip.md)), so there are no bots to block. Valkey is left out.
 
-Config lives in `/mnt/user/appdata/searxng/config` and the cache in `/mnt/user/appdata/searxng/data`. The container starts as root and chowns both to its own `searxng` user (`FORCE_OWNERSHIP`).
+`compose_stacks/searxng/settings.yml` is tracked and mounted read-only at `/etc/searxng/settings.yml`. It uses `use_default_settings: true` and lists only overrides: `server.image_proxy: true`, and `search.formats` of `html` and `json`. The secret stays in `.env`; `SEARXNG_SECRET` overrides `server.secret_key`. The cache stays in `/mnt/user/appdata/searxng/data`. The container starts as root and chowns the cache to its own `searxng` user (`FORCE_OWNERSHIP`).
 
 The image tag is pinned because the docs warn that upgrades can need config changes.
 
 ## Consequences
 
-The JSON output format and any other engine or UI setting need `settings.yml`. On first start SearXNG writes a default one into the config directory. Edit it there, then restart. A JSON API for Open WebUI or Hermes also needs a shared Docker network, which is a separate change.
+JSON search is enabled so clients can call `/search?q=...&format=json`. A JSON API for Open WebUI or Hermes also needs a shared Docker network, which is a separate change. Change settings in the tracked file, commit, pull on the NAS, and recreate the container. `/mnt/user/appdata/searxng/config` is unused after that switch and can be removed.
 
 If the instance is ever exposed publicly, add Valkey, set `SEARXNG_LIMITER` to true, and point `valkey.url` at it.
 
 Create the appdata directories and `.env` once, then deploy after the push:
 
 ```bash
-mkdir -p /mnt/user/appdata/searxng/config /mnt/user/appdata/searxng/data
+mkdir -p /mnt/user/appdata/searxng/data
 git -C /mnt/cache/compose/homelab pull --ff-only
 cp -n /mnt/cache/compose/homelab/compose_stacks/searxng/.env.example /mnt/cache/compose/homelab/compose_stacks/searxng/.env
 # set SEARXNG_SECRET in that .env, for example from: openssl rand -hex 32
