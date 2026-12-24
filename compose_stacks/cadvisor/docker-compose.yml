@@ -1,0 +1,36 @@
+# Per-container metrics for Prometheus. Host metrics come from the Unraid
+# node_exporter plugin on :9100. See docs/decisions/0017-cadvisor.md.
+
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    container_name: cadvisor
+    restart: unless-stopped
+    # Not privileged. To collect process metrics (process, thread, open file, and
+    # socket counts), add privileged: true and pid: host, and remove process from
+    # --disable_metrics below.
+    mem_limit: 256m
+    devices:
+      # OOM events are read from the kernel log.
+      - /dev/kmsg
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --allow_dynamic_housekeeping=false
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project
+      # This flag replaces the default list. Everything before disk is a default.
+      # disk: cAdvisor reports no per-container usage on Docker's btrfs driver.
+      # diskIO is separate and stays on.
+      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,process,referenced_memory,resctrl,sched,tcp,udp,disk,percpu
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    # Prometheus is an Unraid-managed container on the default bridge, so it scrapes
+    # the host port. Bound to the LAN address because the UI has no login.
+    # Unraid's nginx already uses 8080 on the host.
+    # Change this once prometheus is moved into a repo-managed stack.
+    ports:
+      - "10.0.0.51:8098:8080"
