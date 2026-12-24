@@ -1,0 +1,31 @@
+# Grafana MCP server exposed behind Traefik on streamable-http.
+# See docs/decisions/0019-grafana-mcp.md.
+
+services:
+  grafana-mcp:
+    image: grafana/mcp-grafana:2.10.0
+    container_name: grafana-mcp
+    restart: unless-stopped
+    command:
+      - --transport=streamable-http
+      - --address=0.0.0.0:8000
+      - --allowed-hosts=grafana-mcp.surajram.online,localhost:8000,127.0.0.1:8000
+    environment:
+      TZ: America/New_York
+      # Grafana is an Unraid-managed container on the default bridge publishing :3003.
+      GRAFANA_URL: http://10.0.0.51:3003
+      GRAFANA_SERVICE_ACCOUNT_TOKEN: ${GRAFANA_SERVICE_ACCOUNT_TOKEN:?Set GRAFANA_SERVICE_ACCOUNT_TOKEN in .env}
+    networks:
+      - traefik-net
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-net
+      - traefik.http.routers.grafana-mcp.rule=Host(`grafana-mcp.surajram.online`)
+      - traefik.http.routers.grafana-mcp.entrypoints=websecure
+      - traefik.http.routers.grafana-mcp.tls=true
+      - traefik.http.routers.grafana-mcp.tls.certresolver=my-resolver
+      - traefik.http.services.grafana-mcp.loadbalancer.server.port=8000
+
+networks:
+  traefik-net:
+    external: true
